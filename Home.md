@@ -21,8 +21,8 @@ OpenNutriTracker is not a medical application. All data provided is not validate
 The application is still under construction. Errors, bugs and crashes might occur.
 
 ### Calculations
-- TODO
 
+[See Calculations Page](https://github.com/simonoppowa/OpenNutriTracker/wiki/Calculations)
 ### Contribution Guidelines
 
 We welcome contributions from the community! Whether you're a developer, designer, or nutrition enthusiast, there's a place for you in the OpenNutriTracker project. Check out our [Contribution Guide](./Contribution-Guide) for more details.

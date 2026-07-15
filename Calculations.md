@@ -403,6 +403,7 @@ For users of imperial units, the app converts with the standard factors:
 
 Display conventions: pounds are shown with one decimal, stone-and-pounds displays keep two decimals on the pounds part, and feet-and-inches displays round to the nearest whole inch (rolling 12 in over into the next foot). Conversions round-trip (e.g. lb → kg → lb) without drifting.
 
+
 ---
 
 > **⚠️ Disclaimer:** OpenNutriTracker is **not a medical application**. All calculations on this page are population-level estimates, and all information — in the app and in this documentation — should be taken with caution: mistakes can happen, in the formulas, their implementation, and the underlying food data. Nothing here is medical advice. If you have any health concerns, or before making significant dietary changes, please consult a qualified professional. If you spot an error, please [open an issue](https://github.com/simonoppowa/OpenNutriTracker/issues).

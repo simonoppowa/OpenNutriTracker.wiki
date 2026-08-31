@@ -74,22 +74,20 @@ Source: [`tdee_calc.dart`](https://github.com/simonoppowa/OpenNutriTracker/blob/
 
 TDEE is the total energy a person uses per day. OpenNutriTracker uses the **IOM 2005 equations** from *Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids*, p. 204 ([National Academies Press, doi:10.17226/10490](https://doi.org/10.17226/10490)).
 
-As implemented in the app:
+These are the equations for *normal-weight, overweight and obese adults ages 19 years and older*. Note where the brackets fall: **PA multiplies the weight and height terms together**, not the weight term alone.
 
 **Male reference formula**
 
 ```
 TDEE (kcal/day) = 864 − 9.72 × age
-                + PA × 14.2 × weight (kg)
-                + 503 × height (m)
+                + PA × (14.2 × weight (kg) + 503 × height (m))
 ```
 
 **Female reference formula**
 
 ```
 TDEE (kcal/day) = 387 − 7.31 × age
-                + PA × 10.9 × weight (kg)
-                + 660.7 × height (m)
+                + PA × (10.9 × weight (kg) + 660.7 × height (m))
 ```
 
 where **PA** is the physical activity coefficient described in the next section.
@@ -97,10 +95,17 @@ where **PA** is the physical activity coefficient described in the next section.
 **Worked example** — female profile, 28 years, 65 kg, 168 cm, "low active" (PA = 1.14):
 
 ```
-TDEE = 387 − 7.31 × 28 + 1.14 × 10.9 × 65 + 660.7 × 1.68
-     = 387 − 204.68 + 807.69 + 1109.98
-     ≈ 2100 kcal/day
+TDEE = 387 − 7.31 × 28 + 1.14 × (10.9 × 65 + 660.7 × 1.68)
+     = 387 − 204.68 + 1.14 × 1818.48
+     = 182.32 + 2073.06
+     ≈ 2255 kcal/day
 ```
+
+> **Corrected in 2.2.0.** Up to and including 2.1.0 the app applied PA to the weight term only, leaving the height term unscaled. That produced a TDEE too low by `(PA − 1) × 503 × height` for the male reference and `(PA − 1) × 660.7 × height` for the female one — roughly 100 to 500 kcal/day, growing with height and activity level. Sedentary users were unaffected, because PA is 1.00 for them. Days already tracked keep the goal they were tracked against; only current and future goals changed. Reported in [#987](https://github.com/simonoppowa/OpenNutriTracker/issues/987).
+
+**Age range.** The equations above are published for ages 19 and older. The app accepts ages 13+ and shows a notice below 19 saying the goal comes from adult reference equations, rather than silently substituting them.
+
+**How accurate is this?** The IOM reports standard deviations of the residuals ranging from 182 to 321 kcal/day for these equations. The single number the app shows carries that uncertainty — treat it as a starting estimate to adjust from, not a measurement.
 
 **Which formula applies to you:**
 
@@ -108,7 +113,9 @@ TDEE = 387 − 7.31 × 28 + 1.14 × 10.9 × 65 + 660.7 × 1.68
 - Female profile → female formula
 - Non-binary profile → see [Calorie Profiles for Non-Binary Users](#calorie-profiles-for-non-binary-users)
 
-> **Note for auditors:** the codebase ([`bmr_calc.dart`](https://github.com/simonoppowa/OpenNutriTracker/blob/main/lib/core/utils/calc/bmr_calc.dart)) also contains implementations of the Harris–Benedict (1918), revised Harris–Benedict (1984), Mifflin–St. Jeor (1990), and Schofield (1985) BMR equations, plus a WHO/FAO/UNU-style `TDEE = BMR × PAL` variant. **These are not currently used for the calorie goal** — the IOM 2005 equation above is the only active path.
+> **Note for auditors:** the IOM 2005 equations above are the only path to the calorie goal. Earlier versions also carried unused implementations of the Harris–Benedict (1918), revised Harris–Benedict (1984), Mifflin–St. Jeor (1990) and Schofield (1985) BMR equations plus a WHO/FAO/UNU-style `TDEE = BMR × PAL` variant; nothing called them, and they were removed in 2.2.0 rather than left looking active.
+
+> **Verifying this yourself:** IOM 2005 Tables 5-29 and 5-30 (pp. 206–213) tabulate TEE for 30-year-old men and women by height and BMI, and the app's test suite checks its output against 26 of those printed cells. One trap if you do the same: those tables are *mixed*. Page 208 states that the normal-weight columns were computed with the p. 185 EER equations, and only the **BMI ≥ 25** columns use the p. 204 set documented here.
 
 ---
 
@@ -116,7 +123,7 @@ TDEE = 387 − 7.31 × 28 + 1.14 × 10.9 × 65 + 660.7 × 1.68
 
 Source: [`pal_calc.dart`](https://github.com/simonoppowa/OpenNutriTracker/blob/main/lib/core/utils/calc/pal_calc.dart)
 
-During onboarding you pick one of four activity categories. Each category maps to a representative **PAL value** (physical activity level), based on the IOM physical activity recommendation (Brooks et al. 2004, [PMID 15113740](https://pubmed.ncbi.nlm.nih.gov/15113740/)). The PAL value is then translated into the **PA coefficient** the TDEE formula needs, using the IOM 2005 cut-offs — the PA coefficient differs slightly between the male and female formulas:
+During onboarding you pick one of four activity categories. The four categories and their PAL ranges come from IOM 2005 itself (pp. 185 and 204, the same pages as the equations). Each category maps to a representative **PAL value** (physical activity level), which is then translated into the **PA coefficient** the TDEE formula needs — and that coefficient differs slightly between the male and female formulas:
 
 | Category | PAL value used | PA (male formula) | PA (female formula) |
 |---|---|---|---|
@@ -126,6 +133,8 @@ During onboarding you pick one of four activity categories. Each category maps t
 | Very active | 2.2 | 1.54 | 1.45 |
 
 The underlying PAL→PA cut-offs (from the IOM tables) are: PAL < 1.4 → PA 1.0; 1.4 ≤ PAL < 1.6 → 1.12 (male) / 1.14 (female); 1.6 ≤ PAL < 1.9 → 1.27; PAL ≥ 1.9 → 1.54 (male) / 1.45 (female).
+
+The **PAL values** in the middle column (1.25 / 1.5 / 1.75 / 2.2) are *not* from a published table — no source prints that set. They are representatives this project picked inside each IOM band, and each one lands in its intended band, so the category → PA mapping is unaffected by the choice. The **PA coefficients** on the right are published, on p. 204.
 
 The activity category describes your **baseline lifestyle** (job, daily movement). Individual workouts are *not* part of it — they are logged separately and credited via the [MET calculation](#exercise-calories-met).
 
